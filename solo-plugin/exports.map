@@ -1,0 +1,4 @@
+{
+  global: solo_protocol_register;
+  local: *;
+};

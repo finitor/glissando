@@ -1,0 +1,106 @@
+# The Glissando plugin for Solo (solo-plugin/): builds it for each platform,
+# runs its loopback test, and packs the zips Solo users install. A tag
+# solo-plugin-v<version> also makes a draft release with the zips attached,
+# to be checked and published by hand.
+name: Solo plugin
+
+on:
+  push:
+    tags: ['solo-plugin-v*']
+  pull_request:
+    paths:
+      - 'solo-plugin/**'
+      - 'modem/**'
+      - 'app/src/text_messaging/**'
+      - 'app/contrib/glissando128x128.png'
+      - 'app/COPYING'
+      - '.github/workflows/solo-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04's glibc and libstdc++, so the plugin loads on older distributions too.
+          - { platform: linux-x86_64, runner: ubuntu-22.04 }
+          - { platform: macos-arm64, runner: macos-15 }
+          - { platform: macos-x86_64, runner: macos-15-intel }
+          # Cross-compiled with MinGW-w64 into one DLL; its test needs dlopen, so it is built only.
+          - { platform: windows-x86_64, runner: ubuntu-24.04, cross: true }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag matches the plugin's version
+        if: startsWith(github.ref, 'refs/tags/solo-plugin-v')
+        run: |
+          want="${GITHUB_REF_NAME#solo-plugin-v}"
+          have=$(sed -n 's/^project(glissando_solo_plugin VERSION \([0-9.]*\).*/\1/p' solo-plugin/CMakeLists.txt)
+          [ "$want" = "$have" ] || { echo "tag $GITHUB_REF_NAME, but solo-plugin/CMakeLists.txt says $have"; exit 1; }
+
+      - name: MinGW-w64
+        if: matrix.cross
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix
+
+      - name: Configure
+        run: |
+          extra=()
+          if [ "${{ matrix.cross }}" = true ]; then
+            export MINGW_SUFFIX=-posix
+            extra+=(-DCMAKE_TOOLCHAIN_FILE="$PWD/solo-plugin/cmake/mingw-w64.cmake")
+          elif [ "${{ matrix.platform }}" = linux-x86_64 ]; then
+            extra+=(-DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12)
+          fi
+          cmake -S solo-plugin -B build-solo-plugin -DCMAKE_BUILD_TYPE=Release "${extra[@]}"
+
+      - name: Build
+        run: cmake --build build-solo-plugin -j4
+
+      - name: Loopback test
+        if: ${{ !matrix.cross }}
+        run: ctest --test-dir build-solo-plugin --output-on-failure
+
+      - name: Bundle
+        run: solo-plugin/make-bundle.sh build-solo-plugin ${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glissando-solo-plugin-${{ matrix.platform }}
+          path: build-solo-plugin/dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/solo-plugin-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#solo-plugin-v}"
+          cat dist/*.sha256 > "dist/SHA256SUMS-$version"
+          {
+            echo "Glissando plugin for Solo $version."
+            echo
+            echo "Unzip the one for your platform into Solo's plugin folder and restart Solo:"
+            echo "see the repository's front page. On macOS, clear the download quarantine first."
+            echo
+            echo "SHA-256:"
+            echo '```'
+            cat "dist/SHA256SUMS-$version"
+            echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.zip "dist/SHA256SUMS-$version" \
+            --repo "$GITHUB_REPOSITORY" --draft --title "Glissando plugin for Solo $version" --notes-file notes.md

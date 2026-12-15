@@ -24,6 +24,12 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(WARNINGS_AS_ERRORS_FLAGS -Wall -Wextra -Werror)
+# GCC 12 warns of an overlapping memcpy in "text" + std::string, where there is
+# none (GCC bug 105651, fixed in 13 and worked around in later 12 releases).
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+    list(APPEND WARNINGS_AS_ERRORS_FLAGS -Wno-restrict)
+endif()
 
 find_package(Threads REQUIRED)
 enable_testing()

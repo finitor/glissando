@@ -1,6 +1,6 @@
 # Changelog: Glissando plugin for Solo
 
-## 0.1.0 (unreleased)
+## 0.1.0 - 2026-12-14
 
 The first version. Built from upstream Glissando at `d72ffd1` (the 1.0.0 app's chat layer), and it chats with
 the Glissando 1.0 app. It was tested against the app's own chat code, unmodified, joined to Solo by pipes (see

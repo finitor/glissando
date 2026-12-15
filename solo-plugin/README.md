@@ -54,6 +54,9 @@ in the same tick, with the same samples), and a ping:
 
 It runs where `dlopen` does, so not on Windows.
 
+The `Solo plugin` workflow builds the plugin for Linux, macOS and Windows on each push to `feature/solo-plugin` and each
+pull request that touches it, and runs this test on Linux and macOS. The zips are kept with the run.
+
 Plugin to plugin proves only that the plugin agrees with itself. To check it against the Glissando app, run the bench
 in [`interop/`](interop/README.md). It joins a Solo host to the app's own chat code, unmodified and without its
 windows, by audio pipes, and runs every case both ways. It takes about 16 minutes. Run it before each release.

@@ -1,12 +1,22 @@
 # The Glissando plugin for Solo (solo-plugin/): builds it for each platform,
-# runs its loopback test, and packs the zips Solo users install. A tag
+# runs its loopback test, and packs the zips Solo users install, on each push
+# to the plugin's branch and each pull request that touches it. A tag
 # solo-plugin-v<version> also makes a draft release with the zips attached,
 # to be checked and published by hand.
 name: Solo plugin
 
 on:
   push:
+    # A tag always runs; the paths are for the branch only.
+    branches: ['feature/solo-plugin']
     tags: ['solo-plugin-v*']
+    paths:
+      - 'solo-plugin/**'
+      - 'modem/**'
+      - 'app/src/text_messaging/**'
+      - 'app/contrib/glissando128x128.png'
+      - 'app/COPYING'
+      - '.github/workflows/solo-plugin.yml'
   pull_request:
     paths:
       - 'solo-plugin/**'

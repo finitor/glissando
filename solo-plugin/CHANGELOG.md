@@ -11,4 +11,6 @@ cards, or on the air.
 
 - CQ and group broadcasts, conversations with acknowledgements and retries, calls while idle, ping, the five tempos
   and automatic tempo, Monitor telemetry with the melody on the tone wheel, and the app's icon.
+- Loads in any Solo with plugin ABI v1. Solo 0.6.1 or newer is needed for the File button to go away in Glissando
+  sessions, and for a ping to be answered while Solo only watches for Glissando.
 - Declares no file transfer (`SOLO_PROTO_CAP_NO_FILE_TRANSFER`) and refuses `listen_cap`, being about 560 Hz wide.

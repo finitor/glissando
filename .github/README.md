@@ -54,7 +54,7 @@ Where those pages talk about the app's console, windows and installers, they mea
 
 5. Restart Solo. Glissando shows under **Settings → Plugins** and as a waveform in the **Chat** tab.
 
-It loads in any Solo with plugin ABI v1. Two things need a Solo newer than 0.5.0: hiding the File button in
+It loads in any Solo with plugin ABI v1. Two things need Solo 0.6.1 or newer: hiding the File button in
 Glissando sessions, and answering a ping while Glissando is only listening, not your TX waveform.
 
 ## Use
